@@ -1,43 +1,29 @@
-# PairTime — Android timetable widget
+# PairTime 1.1
 
-Нативный Android-проект на Kotlin. Сборка APK возможна через GitHub Actions с телефона, без Android Studio и компьютера.
+Android timetable app and home-screen widget.
 
-## Что уже есть
-- Главный экран приложения с расписанием на сегодня.
-- Домашний экранный виджет: текущая/следующая пара и список занятий.
-- Импорт CSV через системный выбор файлов.
-- Напоминания за 10 минут, обновления в моменты начала/окончания занятий.
-- Повторное планирование после перезагрузки телефона.
-- Исходное расписание по видимым данным на присланных снимках.
+## Widget
+- Tap the blue refresh icon in the header to refresh the widget without opening the app. The icon remains in the header even when the widget is resized vertically.
+- Tap the rest of the widget to open PairTime.
+- Shows the current lesson or free time, minutes until the next lesson / end of current lesson, and today's or next study day's timetable.
+- Updates at lesson start/end, after schedule import, when the phone restarts, and periodically through WorkManager. Android may defer background work, especially in battery saver mode.
 
-## Важно о времени
-В `app/src/main/assets/schedule.csv` исходно записаны времена, которые читаются на снимках. Некоторые строки/дни на изображениях обрезаны, поэтому их нельзя считать окончательно подтверждёнными. Измени CSV или импортируй свой файл.
-Понедельник включает «Разговоры о важном» 08:30–09:15; остальные занятия в CSV оставлены в видимом на снимках времени. В приложении расписание задаётся временем каждого урока, поэтому можно настроить любой сдвиг.
+## Notifications
+- PairTime schedules a reminder 10 minutes before a lesson block.
+- A second consecutive 45-minute half is treated as part of the same pair when it has the same subject and room and starts 10 minutes after the previous half ends. This avoids duplicate reminders for the second half.
+- Old alarms are cleared and rebuilt after a schedule refresh/import so removed lessons do not leave stale reminders.
+- Allow notifications when Android asks. Exact alarm access improves punctuality; if Android does not allow exact alarms, reminders may be delayed.
 
-## Формат CSV
-UTF-8, первая строка — заголовок:
-`weekday,start,end,subject,room`
-Дни: `MON,TUE,WED,THU,FRI,SAT,SUN`. Время — `HH:mm`. В названии предмета не используй запятые (или замени их на точку с запятой).
+## CSV import
+Header: `weekday,start,end,subject,room`
 
-Пример:
-`MON,08:30,09:15,Разговоры о важном,424`
+```csv
+weekday,start,end,subject,room
+MON,08:30,09:15,Разговоры о важном,424
+MON,09:25,10:10,Проектирование и дизайн,424
+```
 
-## Сборка APK только с телефона
-1. Создай аккаунт/войдите на github.com в браузере телефона.
-2. Создай новый пустой репозиторий `PairTime`.
-3. Загрузи всё содержимое архива в репозиторий (можно через веб-интерфейс GitHub: Add file → Upload files; папку `.github` тоже нужно загрузить).
-4. Открой вкладку **Actions** → workflow **Build PairTime APK** → **Run workflow**.
-5. Дождись зелёной галочки, открой запуск, скачай artifact `PairTime-debug-apk`.
-6. Распакуй artifact ZIP и установи `app-debug.apk`. Android может попросить разрешить установку из этого источника.
+Days: `MON`, `TUE`, `WED`, `THU`, `FRI`, `SAT`, `SUN`. Time format: 24-hour `HH:mm`. Do not put commas inside subject names.
 
-## Добавление виджета
-Зажми пустое место рабочего стола → Виджеты → PairTime → перетащи виджет на экран. Размер можно менять растягиванием.
-
-## Ограничения Android
-- Система может откладывать уведомления и фоновые задачи при энергосбережении/ограничении фоновой работы.
-- Точные будильники требуют разрешения «Будильники и напоминания» на Android 12+; если оно не выдано, используется менее точный режим.
-- Обновление не идёт каждую секунду: виджет обновляется по событиям расписания и периодически. Это ограничение платформы и экономии батареи.
-- Это первая рабочая версия, не подписанный релизный APK. Для публикации/обновления потребуется отдельная release-подпись.
-
-## Текущая версия
-1.0 — базовая реализация. Проверь времена и предметы после установки и сообщи, что нужно исправить.
+## Build
+GitHub Actions builds `app-debug.apk` and uploads it as `PairTime-debug-apk`.

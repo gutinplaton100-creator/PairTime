@@ -4,36 +4,67 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import java.time.*
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 object AlarmPlanner {
     fun plan(context: Context) {
         val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val now = LocalDateTime.now()
         val lessons = ScheduleStore.lessons(context)
-        // Plan reminders and refreshes for the coming 8 days. Exact alarms are used only for
-        // meaningful timetable events, not a per-second ticking loop.
+        // Remove previously planned alarms first, so deleted/changed lessons cannot
+        // leave stale notifications behind after a CSV import.
         for (offset in 0..8) {
             val date = now.toLocalDate().plusDays(offset.toLong())
-            val key = ScheduleStore.key(date.dayOfWeek.value)
-            lessons.filter { it.weekday == key }.forEachIndexed { index, lesson ->
-                schedule(manager, context, date.atTime(lesson.start).minusMinutes(10), 10000 + offset * 1000 + index * 3, true, lesson)
-                schedule(manager, context, date.atTime(lesson.start), 10001 + offset * 1000 + index * 3, false, lesson)
-                schedule(manager, context, date.atTime(lesson.end), 10002 + offset * 1000 + index * 3, false, lesson)
+            for (index in 0 until 40) {
+                for (kind in 0..2) {
+                    val existing = PendingIntent.getBroadcast(
+                        context, alarmId(date, index, kind),
+                        Intent(context, AlarmReceiver::class.java),
+                        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    if (existing != null) {
+                        manager.cancel(existing)
+                        existing.cancel()
+                    }
+                }
+            }
+        }
+        for (offset in 0..8) {
+            val date = now.toLocalDate().plusDays(offset.toLong())
+            val dayLessons = lessons.filter { it.weekday == ScheduleStore.key(date.dayOfWeek.value) }.sortedBy { it.start }
+            dayLessons.forEachIndexed { index, lesson ->
+                val continuation = index > 0 && run {
+                    val previous = dayLessons[index - 1]
+                    previous.subject == lesson.subject && previous.room == lesson.room &&
+                        previous.end.plusMinutes(10) == lesson.start
+                }
+                if (!continuation) {
+                    schedule(manager, context, date.atTime(lesson.start).minusMinutes(10), alarmId(date, index, 0), true, lesson)
+                }
+                schedule(manager, context, date.atTime(lesson.start), alarmId(date, index, 1), false, lesson)
+                schedule(manager, context, date.atTime(lesson.end), alarmId(date, index, 2), false, lesson)
             }
         }
     }
-    private fun schedule(m: AlarmManager, c: Context, at: LocalDateTime, id: Int, reminder: Boolean, lesson: Lesson) {
+
+    private fun alarmId(date: LocalDate, index: Int, kind: Int): Int =
+        date.toEpochDay().rem(100000).toInt() * 100 + index * 3 + kind
+
+    private fun schedule(manager: AlarmManager, context: Context, at: LocalDateTime, id: Int, reminder: Boolean, lesson: Lesson) {
         val millis = at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         if (millis <= System.currentTimeMillis()) return
-        val i = Intent(c, AlarmReceiver::class.java).apply {
-            putExtra("reminder", reminder); putExtra("subject", lesson.subject); putExtra("start", lesson.start.toString()); putExtra("room", lesson.room)
+        val intent = Intent(context, AlarmReceiver::class.java).apply {
+            putExtra("reminder", reminder); putExtra("subject", lesson.subject)
+            putExtra("start", lesson.start.toString()); putExtra("room", lesson.room)
         }
-        val pi = PendingIntent.getBroadcast(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (android.os.Build.VERSION.SDK_INT >= 31 && !m.canScheduleExactAlarms()) {
-            m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+        val pending = PendingIntent.getBroadcast(context, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        if (android.os.Build.VERSION.SDK_INT >= 31 && !manager.canScheduleExactAlarms()) {
+            manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending)
         } else {
-            m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pi)
+            manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, millis, pending)
         }
     }
 }

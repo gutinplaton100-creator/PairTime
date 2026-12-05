@@ -1,19 +1,29 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
- android:orientation="vertical" android:padding="12dp" android:background="#F1F6FF"
- android:layout_width="match_parent" android:layout_height="match_parent">
- <TextView android:id="@+id/widget_day" android:text="PairTime" android:textStyle="bold"
-  android:textColor="#FFFFFF" android:background="#579FDF" android:padding="8dp"
-  android:textSize="16sp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
- <TextView android:id="@+id/widget_current" android:text="Загрузка расписания…"
-  android:textColor="#15365D" android:textSize="15sp" android:paddingTop="8dp"
-  android:layout_width="match_parent" android:layout_height="wrap_content"/>
- <TextView android:id="@+id/widget_next" android:text="Следующая пара: —"
-  android:textColor="#31577F" android:textSize="13sp" android:paddingTop="5dp"
-  android:layout_width="match_parent" android:layout_height="wrap_content"/>
- <TextView android:id="@+id/widget_today" android:text="Сегодня: —"
-  android:textColor="#31577F" android:textSize="12sp" android:paddingTop="7dp"
-  android:layout_width="match_parent" android:layout_height="wrap_content"/>
- <TextView android:id="@+id/widget_refresh" android:text="Обновить"
-  android:textColor="#287AC5" android:textSize="12sp" android:gravity="end"
-  android:paddingTop="5dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    android:id="@+id/widget_root"
+    android:orientation="vertical" android:padding="10dp"
+    android:background="#F1F6FF"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <LinearLayout
+        android:orientation="horizontal" android:gravity="center_vertical"
+        android:background="#579FDF" android:paddingStart="10dp" android:paddingEnd="6dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content">
+        <TextView android:id="@+id/widget_day" android:text="PairTime"
+            android:textStyle="bold" android:textColor="#FFFFFF" android:textSize="15sp"
+            android:maxLines="2" android:ellipsize="end"
+            android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
+            android:paddingTop="8dp" android:paddingBottom="8dp"/>
+        <TextView android:id="@+id/widget_refresh" android:text="↻"
+            android:contentDescription="Обновить расписание" android:textColor="#FFFFFF"
+            android:textStyle="bold" android:textSize="23sp" android:gravity="center"
+            android:background="#397FBF" android:layout_width="38dp" android:layout_height="38dp"/>
+    </LinearLayout>
+    <TextView android:id="@+id/widget_current" android:text="Загрузка расписания…"
+        android:textColor="#15365D" android:textSize="14sp" android:textStyle="bold"
+        android:paddingTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:id="@+id/widget_next" android:text="Следующая пара: —"
+        android:textColor="#31577F" android:textSize="13sp" android:paddingTop="4dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <TextView android:id="@+id/widget_today" android:text="Сегодня: —"
+        android:textColor="#31577F" android:textSize="12sp" android:paddingTop="7dp"
+        android:layout_width="match_parent" android:layout_height="wrap_content"/>
 </LinearLayout>

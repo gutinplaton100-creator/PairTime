@@ -1,26 +1,26 @@
 package com.pairtime
 
-import java.time.*
+import java.time.LocalDateTime
 
-data class DayState(val current: Lesson?, val next: Lesson?, val today: List<Lesson>, val tomorrow: List<Lesson>, val label: String)
+data class DayState(
+    val current: Lesson?, val next: Lesson?, val today: List<Lesson>,
+    val tomorrow: List<Lesson>, val label: String
+)
 
 object TimeEngine {
     fun state(lessons: List<Lesson>, now: LocalDateTime = LocalDateTime.now()): DayState {
-        val key = ScheduleStore.key(now.dayOfWeek.value)
-        val today = lessons.filter { it.weekday == key }
-        val current = today.firstOrNull { !now.toLocalTime().isBefore(it.start) && now.toLocalTime().isBefore(it.end) }
-        val next = today.firstOrNull { now.toLocalTime().isBefore(it.start) }
-        val tomorrowDate = now.toLocalDate().plusDays(1)
-        var d = tomorrowDate
+        val today = lessons.filter { it.weekday == ScheduleStore.key(now.dayOfWeek.value) }
+        val time = now.toLocalTime()
+        val current = today.firstOrNull { !time.isBefore(it.start) && time.isBefore(it.end) }
+        val next = today.firstOrNull { time.isBefore(it.start) }
         var tomorrow = emptyList<Lesson>()
-        repeat(7) {
-            if (tomorrow.isEmpty()) {
-                tomorrow = lessons.filter { it.weekday == ScheduleStore.key(d.dayOfWeek.value) }
-                if (tomorrow.isEmpty()) d = d.plusDays(1)
-            }
+        for (offset in 1..7) {
+            val date = now.toLocalDate().plusDays(offset.toLong())
+            val found = lessons.filter { it.weekday == ScheduleStore.key(date.dayOfWeek.value) }
+            if (found.isNotEmpty()) { tomorrow = found; break }
         }
         val label = when {
-            current != null -> "Сейчас идёт"
+            current != null -> "Сейчас идёт занятие"
             next != null -> "До следующего занятия"
             today.isEmpty() -> "Сегодня занятий нет"
             else -> "На сегодня занятия закончились"

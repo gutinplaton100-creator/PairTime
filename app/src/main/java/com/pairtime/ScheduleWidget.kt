@@ -3,38 +3,85 @@ package com.pairtime
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
+import java.time.Duration
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 class ScheduleWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { update(context, manager, it) }
         AlarmPlanner.plan(context)
+        RefreshScheduler.ensure(context)
     }
+
     companion object {
         fun update(context: Context, manager: AppWidgetManager, id: Int) {
-            val s = TimeEngine.state(ScheduleStore.lessons(context))
-            val v = RemoteViews(context.packageName, R.layout.widget)
-            val date = LocalDateTime.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM"))
-            v.setTextViewText(R.id.widget_day, "PairTime • $date")
-            val c = s.current
-            val n = s.next
-            v.setTextViewText(R.id.widget_current, if (c != null) "СЕЙЧАС: ${c.subject}\n${c.start}–${c.end} • каб. ${c.room}" else if (n != null) "СЕЙЧАС: Перемена\nСледующее занятие в ${n.start}" else s.label)
-            v.setTextViewText(R.id.widget_next, if (n != null) "ДАЛЕЕ: ${n.subject} • ${n.start} • каб. ${n.room}" else if (c != null) "Следующего занятия сегодня нет" else "Завтра: ${s.tomorrow.firstOrNull()?.subject ?: "нет занятий"}")
-            val list = if (s.today.isNotEmpty() && (c != null || n != null)) s.today else s.tomorrow
-            val caption = if (list === s.today) "Сегодня" else "Далее"
-            val lines = list.take(7).joinToString("\n") { "${it.start}  ${it.subject}" }
-            v.setTextViewText(R.id.widget_today, "$caption:\n$lines")
-            val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-            v.setOnClickPendingIntent(R.id.widget_refresh, open)
-            manager.updateAppWidget(id, v)
+            val now = LocalDateTime.now()
+            val state = TimeEngine.state(ScheduleStore.lessons(context), now)
+            val views = RemoteViews(context.packageName, R.layout.widget)
+            val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru")))
+                .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
+            views.setTextViewText(R.id.widget_day, "PairTime • $date")
+
+            val current = state.current
+            val next = state.next
+            val currentText = when {
+                current != null -> {
+                    val left = minutesUntil(now, now.toLocalDate().atTime(current.end))
+                    "СЕЙЧАС: ${current.subject}\nДо конца: $left мин • каб. ${current.room}"
+                }
+                next != null -> {
+                    val left = minutesUntil(now, now.toLocalDate().atTime(next.start))
+                    "Сейчас свободное время\nДо занятия: $left мин"
+                }
+                state.today.isEmpty() -> "Сегодня занятий нет"
+                else -> "На сегодня занятия закончились"
+            }
+            views.setTextViewText(R.id.widget_current, currentText)
+
+            val nextText = when {
+                next != null -> "ДАЛЕЕ: ${next.subject} • ${next.start} • каб. ${next.room}"
+                current != null -> "Следующего занятия сегодня нет"
+                state.tomorrow.isNotEmpty() -> "Завтра/далее: ${state.tomorrow.first().subject} • ${state.tomorrow.first().start}"
+                else -> "Ближайших занятий нет"
+            }
+            views.setTextViewText(R.id.widget_next, nextText)
+
+            val showToday = state.today.isNotEmpty() && (current != null || next != null)
+            val list = if (showToday) state.today else state.tomorrow
+            val heading = if (showToday) "Сегодня" else if (list.isNotEmpty()) "Далее" else "Расписание"
+            val lines = list.take(8).joinToString("\n") { "${it.start}  ${it.subject}" }
+            views.setTextViewText(R.id.widget_today,
+                if (lines.isBlank()) "$heading: занятий нет" else "$heading:\n$lines")
+
+            val open = PendingIntent.getActivity(
+                context, 7001, Intent(context, MainActivity::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, open)
+
+            val refresh = PendingIntent.getBroadcast(
+                context, 7002, Intent(context, WidgetRefreshReceiver::class.java),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_refresh, refresh)
+            manager.updateAppWidget(id, views)
         }
+
         fun updateAll(context: Context) {
-            val m = AppWidgetManager.getInstance(context)
-            m.getAppWidgetIds(android.content.ComponentName(context, ScheduleWidget::class.java)).forEach { update(context, m, it) }
+            val manager = AppWidgetManager.getInstance(context)
+            manager.getAppWidgetIds(ComponentName(context, ScheduleWidget::class.java))
+                .forEach { update(context, manager, it) }
+        }
+
+        private fun minutesUntil(now: LocalDateTime, target: LocalDateTime): Long {
+            val seconds = Duration.between(now, target).seconds.coerceAtLeast(0)
+            return (seconds + 59) / 60
         }
     }
 }
