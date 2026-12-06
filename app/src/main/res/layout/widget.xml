@@ -21,6 +21,17 @@
     <TextView android:id="@+id/widget_current" android:text="Загрузка расписания…"
         android:textColor="#15365D" android:textSize="14sp" android:textStyle="bold"
         android:paddingTop="8dp" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+    <ProgressBar
+        android:id="@+id/widget_progress"
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="7dp"
+        android:layout_marginBottom="4dp"
+        android:max="100"
+        android:progress="0"
+        android:progressTint="#3478F6"
+        android:progressBackgroundTint="#DCE5F2" />
     <TextView android:id="@+id/widget_next" android:text="Следующая пара: —"
         android:textColor="#31577F" android:textSize="13sp" android:paddingTop="4dp"
         android:layout_width="match_parent" android:layout_height="wrap_content"/>

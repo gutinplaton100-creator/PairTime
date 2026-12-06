@@ -43,6 +43,43 @@ class ScheduleWidget : AppWidgetProvider() {
 
             val current = state.current
             val next = state.next
+
+            // Прогресс текущего занятия от 0 до 100%
+            if (current != null) {
+                val total = Duration.between(current.start, current.end).toMillis()
+                val elapsed = Duration.between(
+                    current.start,
+                    now.toLocalTime()
+                ).toMillis()
+
+                val progress = if (total > 0) {
+                    ((elapsed * 100) / total).toInt().coerceIn(0, 100)
+                } else {
+                    0
+                }
+
+                views.setViewVisibility(
+                    R.id.widget_progress,
+                    android.view.View.VISIBLE
+                )
+                views.setProgressBar(
+                    R.id.widget_progress,
+                    100,
+                    progress,
+                    false
+                )
+            } else {
+                views.setViewVisibility(
+                    R.id.widget_progress,
+                    android.view.View.GONE
+                )
+                views.setProgressBar(
+                    R.id.widget_progress,
+                    100,
+                    0,
+                    false
+                )
+            }
             val currentText = when {
                 current != null -> {
                     val left = minutesUntil(now, now.toLocalDate().atTime(current.end))
