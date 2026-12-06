@@ -24,6 +24,19 @@ class ScheduleWidget : AppWidgetProvider() {
             val now = LocalDateTime.now()
             val state = TimeEngine.state(ScheduleStore.lessons(context), now)
             val views = RemoteViews(context.packageName, R.layout.widget)
+            val theme = ThemeManager.current(context)
+
+            // Цвета выбранной темы
+            views.setInt(R.id.widget_root, "setBackgroundColor", theme.background)
+            views.setInt(R.id.widget_header, "setBackgroundColor", theme.accent)
+            views.setInt(R.id.widget_refresh, "setBackgroundColor", theme.accent)
+
+            views.setTextColor(R.id.widget_day, theme.onAccent)
+            views.setTextColor(R.id.widget_refresh, theme.onAccent)
+            views.setTextColor(R.id.widget_current, theme.text)
+            views.setTextColor(R.id.widget_next, theme.secondary)
+            views.setTextColor(R.id.widget_today, theme.secondary)
+
             val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale("ru")))
                 .replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale("ru")) else it.toString() }
             views.setTextViewText(R.id.widget_day, "PairTime • $date")
