@@ -246,6 +246,39 @@ class MainActivity : Activity() {
                 addLessonRow(page, lesson)
             }
         }
+                 // Домашние задания
+        val homeworkItems = HomeworkStore.all(this)
+        val pendingHomework = homeworkItems.count { !it.completed }
+
+        val homeworkCard = card(page)
+
+        addText(
+            homeworkCard,
+            "Домашние задания",
+            18f,
+            theme.text,
+            true
+        )
+
+        addText(
+            homeworkCard,
+            if (pendingHomework == 0) {
+                "Все задания выполнены. Отличная работа!"
+            } else {
+                "Заданий осталось: $pendingHomework"
+            },
+            14f,
+            theme.secondary,
+            top = 7
+        )
+
+        addActionButton(
+            homeworkCard,
+            "Открыть задания",
+            true
+        ) {
+            startActivity(Intent(this, HomeworkActivity::class.java))
+        }
 
         // Быстрые действия
         addText(page, "Быстрые действия", 20f, theme.text, true, top = 14, bottom = 12)
